@@ -4453,6 +4453,7 @@ const TOPICS = [
         changed: "",
         beyondGuideline: "",
         points: [
+            "Imaging | **Chest x-ray** strongly recommended to confirm when doubt persists after examining, or complications are suspected;; Not necessary when the diagnosis, pneumonia or another disease, is obvious;; Desirable in asthma or COPD, where the lung signs predict poorly (INESSS 2017)",
             "Where to treat | Clinical judgement or **CRB-65***: score 0 with **SpO₂ > 92%** on room air → usually outpatient",
             "First line | **Amoxicillin 500 mg–1 g TID**",
             "Allergy | IgE-mediated penicillin allergy → **cefuroxime**. No β-lactam possible → levofloxacin or doxycycline (pneumococcal resistance to doxycycline rising)",
@@ -5206,6 +5207,7 @@ const CALCULATORS_META = {
     herdoo2: { title: "HERDOO2", short: "HERDOO2", blurb: "Can a woman stop anticoagulation after a first unprovoked VTE?" },
     fib4: { title: "FIB-4", short: "FIB-4", blurb: "Liver fibrosis risk in MASLD" },
     mcisaac: { title: "McIsaac (modified Centor) score", short: "McIsaac", blurb: "Who to test for strep throat" },
+    crb65: { title: "CRB-65", short: "CRB-65", blurb: "Where to treat community-acquired pneumonia" },
     ipss: { title: "IPSS (International Prostate Symptom Score)", short: "IPSS", blurb: "Lower urinary tract symptom severity in BPH" },
     phq9: { title: "PHQ-9 (Patient Health Questionnaire-9)", short: "PHQ-9", blurb: "Depression symptom severity" },
     gad7: { title: "GAD-7 (Generalized Anxiety Disorder-7)", short: "GAD-7", blurb: "Anxiety symptom severity" },
@@ -5220,6 +5222,7 @@ const TOPIC_CALCS = {
     masld: ["fib4"],
     pharyngitis: ["mcisaac", "amoxkg"],
     aom: ["amoxkg"],
+    "cap-adult": ["crb65"],
     "cap-child": ["amoxkg"],
     lyme: ["amoxkg"],
     bph: ["ipss"],
@@ -5556,7 +5559,6 @@ const STYLES = `
 .drug-dose{font-family:var(--mono);font-size:14px;line-height:1.5;margin-top:4px;color:var(--ink);}
 .drug-src{padding:0 14px 8px;margin-top:-4px;font-size:11.5px;color:var(--faint);}
 .drug-adj{padding:10px 14px 12px;background:var(--sunk);font-size:14.5px;line-height:1.5;border-top:1px solid var(--line);}
-
 .drug-adj-label{display:block;font-size:11px;font-weight:750;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
 
 .prov-pick{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--muted);}
@@ -5789,7 +5791,7 @@ function Wordmark({ size }) {
 }
 
 /* ---------------------------------------------------------------- STUDY */
-const STUDY_CONTENT_DATE = "November 20, 2026";
+const STUDY_CONTENT_DATE = "November 22, 2026";
 function StudyPage({ onContinue, again }) {
     const li = (t) => React.createElement("li", null, t);
     return (React.createElement("main", { className: "page about" },
@@ -6116,7 +6118,7 @@ function Drawer({ onClose, go, saved, recent, onEdit }) {
                 React.createElement("span", null, "About CanGuide")),
             React.createElement("button", { className: "menu-item", onClick: () => go({ name: "study" }) },
                 React.createElement("span", null, "Study information")),
-            React.createElement("p", { className: "drawer-foot" }, "Original summaries of Canadian guidelines. Confirm against the source before acting. Study version · content as of November 20, 2026."))));
+            React.createElement("p", { className: "drawer-foot" }, "Original summaries of Canadian guidelines. Confirm against the source before acting. Study version · content as of November 22, 2026."))));
 }
 /* ---------------------------------------------------------------- BROWSE */
 /* System tiles: topic count and a few example topics. */
@@ -6900,6 +6902,41 @@ function AmoxKg({ topicId }) {
             React.createElement("p", { className: "calc-src" }, "Regimens as printed in the Sore throat, Acute otitis media, Pneumonia in children and Lyme disease entries. Volumes are rounded to 0.1 mL from the dose in whole mg.")))),
         (wt || ind !== start) && React.createElement("button", { className: "calc-clear", onClick: () => { setWt(""); if (start) pick(start); else { setInd(null); setReg(0); } } }, "Clear")));
 }
+
+/* CRB-65. One point each; action wording as printed by INESSS. Nothing is stored. */
+const CRB65_ITEMS = [
+    ["conf", "Confusion"],
+    ["rr", "Respiratory rate \u2265 30/min"],
+    ["bp", "Systolic BP < 90 or diastolic \u2264 60 mmHg"],
+    ["age", "Age \u2265 65"],
+];
+const CRB65_ACT = [
+    "Low risk \u2014 treat at home",
+    "Moderate risk \u2014 refer patient to hospital (unless the point was given for the age criterion, in which case use clinical judgement)",
+    "Moderate risk \u2014 refer patient to hospital",
+    "High risk \u2014 refer patient to hospital",
+    "High risk \u2014 refer patient to hospital",
+];
+function Crb65() {
+    const [on, setOn] = useState({});
+    const score = CRB65_ITEMS.filter(([k]) => on[k]).length;
+    const tone = score === 0 ? "low" : score <= 2 ? "mid" : "high";
+    return (React.createElement("div", { className: "calc" },
+        React.createElement("div", { className: "checks" },
+            CRB65_ITEMS.map(([k, label]) => (React.createElement("label", { key: k, className: "calc-check" },
+                React.createElement("input", { type: "checkbox", checked: !!on[k], onChange: (e) => setOn({ ...on, [k]: e.target.checked }) }),
+                React.createElement("span", null,
+                    label,
+                    React.createElement("span", { className: "calc-hint" }, " +1")))))),
+        React.createElement("div", { className: "calc-out", "data-band": tone, "aria-live": "polite" },
+            React.createElement("div", { className: "calc-score" },
+                React.createElement("span", { className: "calc-num" }, score),
+                React.createElement("span", { className: "calc-band" }, "of 4")),
+            React.createElement("p", { className: "calc-act" }, CRB65_ACT[score]),
+            React.createElement("p", { className: "calc-note" }, "Score 0 with SpO\u2082 > 92% on room air \u2192 usually outpatient. The score supports, and does not replace, clinical judgement.")),
+        Object.values(on).some(Boolean) && (React.createElement("button", { className: "calc-clear", onClick: () => setOn({}) }, "Clear"))));
+}
+const CALC_COMPONENTS = { amoxkg: AmoxKg, crcl: Crcl, chads65: Chads65, herdoo2: Herdoo2, fib4: Fib4, mcisaac: McIsaac, crb65: Crb65, ipss: Ipss, phq9: Phq9, gad7: Gad7, auditc: AuditC };
 /* ---------------------------------------------------------------- PAGES */
 const formatMonth = (ym) => {
     const m = /^(\d{4})-(\d{2})$/.exec(ym || "");
